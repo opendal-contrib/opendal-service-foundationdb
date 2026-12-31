@@ -49,14 +49,26 @@ jobs:
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2
 
-      - name: Install FoundationDB client and bindgen dependencies
+      - name: Install bindgen dependencies
         run: |
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y libclang-dev clang
-          curl -fsSL https://github.com/apple/foundationdb/releases/download/7.3.69/foundationdb-clients_7.3.69-1_amd64.deb -o /tmp/fdb-clients.deb
-          sudo dpkg -i /tmp/fdb-clients.deb
-          rm -f /tmp/fdb-clients.deb
+
+      - name: Set up job-local FoundationDB client
+        run: |
+          set -euo pipefail
+          fdb_dir="${RUNNER_TEMP}/foundationdb-client"
+          mkdir -p "${fdb_dir}"
+          curl -fsSL --retry 3 --retry-delay 2 --max-time 180 \
+            https://github.com/apple/foundationdb/releases/download/7.3.69/libfdb_c.x86_64.so \
+            -o "${fdb_dir}/libfdb_c.x86_64.so"
+          echo "7ceb4b1ed4a8646fa57a3d3dbc3f009143424648aa525f24f0498f8650f5e8fc  ${fdb_dir}/libfdb_c.x86_64.so" | sha256sum -c - >/dev/null
+          ln -sf libfdb_c.x86_64.so "${fdb_dir}/libfdb_c.so"
+          {
+            echo "FDB_CLIENT_LIB_PATH=${fdb_dir}"
+            echo "LD_LIBRARY_PATH=${fdb_dir}${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"
+          } >> "$GITHUB_ENV"
 
       - name: Check formatting
         if: matrix.toolchain == 'stable'
@@ -67,6 +79,10 @@ jobs:
 
       - name: Unit and doc tests
         run: cargo test
+
+      - name: FoundationDB fixture behavior test
+        if: matrix.toolchain == 'stable'
+        run: ./scripts/test-foundationdb.sh
 
       - name: Check rustdoc
         if: matrix.toolchain == 'stable'

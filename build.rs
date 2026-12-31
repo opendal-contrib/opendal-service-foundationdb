@@ -18,20 +18,21 @@
 fn main() {
     println!("cargo:rerun-if-env-changed=FDB_CLIENT_LIB_PATH");
 
-    #[cfg(target_os = "macos")]
-    {
-        let lib_dir = std::env::var_os("FDB_CLIENT_LIB_PATH")
-            .map(std::path::PathBuf::from)
-            .or_else(find_fdb_client_lib_dir_macos);
+    let target_os = std::env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
+    let mut lib_dir = std::env::var_os("FDB_CLIENT_LIB_PATH").map(std::path::PathBuf::from);
 
-        if let Some(path) = lib_dir {
-            println!("cargo:rustc-link-search=native={}", path.display());
+    if lib_dir.is_none() && target_os == "macos" {
+        lib_dir = find_fdb_client_lib_dir_macos();
+    }
+
+    if let Some(path) = lib_dir {
+        println!("cargo:rustc-link-search=native={}", path.display());
+        if target_os == "linux" || target_os == "macos" {
             println!("cargo:rustc-link-arg=-Wl,-rpath,{}", path.display());
         }
     }
 }
 
-#[cfg(target_os = "macos")]
 fn find_fdb_client_lib_dir_macos() -> Option<std::path::PathBuf> {
     const CANDIDATES: &[&str] = &[
         "/opt/homebrew/opt/foundationdb/lib",
