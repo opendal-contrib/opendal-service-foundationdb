@@ -4,6 +4,12 @@ All notable changes to this project are documented in this file.
 
 ## Unreleased
 
+### Dependencies
+
+- Updated `foundationdb` to 0.12.0. `Database` constructors now start the
+  process-wide network automatically, so the service no longer boots the
+  network explicitly or stores a per-backend network lifetime guard.
+
 ### Documentation
 
 - Corrected independent community-maintenance, support, and Apache trademark

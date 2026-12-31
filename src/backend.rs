@@ -55,7 +55,6 @@ impl Builder for FoundationdbBuilder {
     type Config = FoundationdbConfig;
 
     fn build(self) -> Result<impl Service> {
-        let _network = Arc::new(unsafe { foundationdb::boot() });
         let db;
         if let Some(cfg_path) = &self.config.config_path {
             db = Database::from_path(cfg_path).map_err(|e| {
@@ -81,7 +80,7 @@ impl Builder for FoundationdbBuilder {
                 .as_str(),
         );
 
-        Ok(FoundationdbBackend::new(FoundationdbCore { db, _network }).with_normalized_root(root))
+        Ok(FoundationdbBackend::new(FoundationdbCore { db }).with_normalized_root(root))
     }
 }
 
