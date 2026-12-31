@@ -23,6 +23,9 @@ Use [`crate::FoundationdbConfig`] for serializable configuration and this builde
 methods for direct construction. The field and method documentation defines
 accepted values, defaults, and environment interaction.
 
+`config_path` is the path to the FoundationDB cluster file. When unset, the
+client uses its default cluster file.
+
 ## Example
 
 ### Via Builder
@@ -34,8 +37,9 @@ use opendal_service_foundationdb::Foundationdb;
 
 #[tokio::main]
 async fn main() -> Result<()> {
-    let mut builder = Foundationdb::default()
-        .config_path("/etc/foundationdb/foundationdb.conf");
+    let builder = Foundationdb::default()
+        .config_path("/etc/foundationdb/fdb.cluster")
+        .root("/opendal/");
 
     let op: Operator = Operator::new(builder)?;
     Ok(())

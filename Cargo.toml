@@ -37,4 +37,5 @@ opendal-core = { version = "0.60.0", default-features = false }
 serde = { version = "1", default-features = false, features = ["derive"] }
 
 [dev-dependencies]
+opendal-testkit = "0.60.0"
 tokio = { version = "1.52", default-features = false, features = ["macros", "rt-multi-thread"] }

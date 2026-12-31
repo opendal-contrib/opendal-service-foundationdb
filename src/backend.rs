@@ -42,7 +42,9 @@ impl FoundationdbBuilder {
         self
     }
 
-    /// Set the config path for Foundationdb. If not set, will fallback to use default
+    /// Set the FoundationDB cluster file path.
+    ///
+    /// If not set, the client's default cluster file is used.
     pub fn config_path(mut self, path: &str) -> Self {
         self.config.config_path = Some(path.into());
         self
