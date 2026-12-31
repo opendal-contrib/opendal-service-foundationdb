@@ -19,7 +19,6 @@ use std::fmt::Debug;
 use std::sync::Arc;
 
 use foundationdb::Database;
-use foundationdb::api::NetworkAutoStop;
 
 use super::FOUNDATIONDB_SCHEME;
 use opendal_core::*;
@@ -27,7 +26,6 @@ use opendal_core::*;
 #[derive(Clone)]
 pub struct FoundationdbCore {
     pub db: Arc<Database>,
-    pub _network: Arc<NetworkAutoStop>,
 }
 
 impl Debug for FoundationdbCore {

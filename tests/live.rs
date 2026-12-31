@@ -160,3 +160,54 @@ async fn real_operator_write_overwrite_stat_range_and_delete() -> Result<()> {
     );
     Ok(())
 }
+
+#[tokio::test]
+#[ignore = "requires an isolated FoundationDB cluster and OPENDAL_FOUNDATIONDB_* configuration; run scripts/test-foundationdb.sh"]
+async fn repeated_opens_share_process_network() -> Result<()> {
+    let config_path = setting("CONFIG_PATH");
+    let root = env::var("OPENDAL_FOUNDATIONDB_ROOT").unwrap_or_else(|_| "/".to_string());
+
+    let unique = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .expect("system clock must be after the Unix epoch")
+        .as_nanos();
+    let path = format!(
+        "opendal-live-repeated-{}-{unique}/object.bin",
+        std::process::id()
+    );
+
+    let first = Operator::new(
+        Foundationdb::default()
+            .config_path(&config_path)
+            .root(&root),
+    )?;
+    let second = Operator::new(
+        Foundationdb::default()
+            .config_path(&config_path)
+            .root(&root),
+    )?;
+    second.write(&path, b"shared-network".to_vec()).await?;
+    assert_eq!(
+        first.read(&path).await?.to_bytes().as_ref(),
+        b"shared-network".as_slice(),
+        "concurrently opened operators share the process-wide network"
+    );
+
+    drop(first);
+    let reopened = Operator::new(
+        Foundationdb::default()
+            .config_path(&config_path)
+            .root(&root),
+    )?;
+    assert_eq!(
+        reopened.read(&path).await?.to_bytes().as_ref(),
+        b"shared-network".as_slice(),
+        "the network remains available after an operator is dropped"
+    );
+    reopened.delete(&path).await?;
+    assert_eq!(
+        reopened.stat(&path).await.unwrap_err().kind(),
+        ErrorKind::NotFound
+    );
+    Ok(())
+}
