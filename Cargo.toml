@@ -13,7 +13,10 @@
 # limitations under the License.
 
 [package]
-description = "Community-supported Foundationdb service implementation for Apache OpenDAL"
+categories = ["database", "database-implementations"]
+description = "Community-maintained FoundationDB service implementation for Apache OpenDAL"
+documentation = "https://docs.rs/opendal-service-foundationdb"
+keywords = ["opendal", "foundationdb", "storage", "key-value", "database"]
 name = "opendal-service-foundationdb"
 readme = "README.md"
 

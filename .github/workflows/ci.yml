@@ -38,16 +38,16 @@ jobs:
         toolchain: ["1.95", "stable"]
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup Rust ${{ matrix.toolchain }}
-        uses: dtolnay/rust-toolchain@master
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
         with:
           toolchain: ${{ matrix.toolchain }}
           components: rustfmt, clippy
 
       - name: Cache cargo
-        uses: Swatinem/rust-cache@v2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
 
       - name: Install bindgen dependencies
         run: |
@@ -89,3 +89,28 @@ jobs:
         env:
           RUSTDOCFLAGS: "-D warnings"
         run: cargo doc --no-deps
+
+      - name: Verify package
+        if: matrix.toolchain == 'stable'
+        run: |
+          set -euo pipefail
+          dangling="$(find . \( -path ./.git -o -path ./target \) -prune -o -xtype l -print)"
+          if [ -n "$dangling" ]; then
+            echo "dangling symlinks found:" >&2
+            echo "$dangling" >&2
+            exit 1
+          fi
+          cargo package --locked
+          metadata="$(cargo metadata --no-deps --format-version 1 --locked)"
+          target_dir="$(jq -r '.target_directory' <<<"${metadata}")"
+          package="$(jq -r '.packages[0] | "\(.name)-\(.version)"' <<<"${metadata}")"
+          archive="${target_dir}/package/${package}.crate"
+          test -f "${archive}"
+          listing="$(tar -tvzf "${archive}")"
+          for file in LICENSE NOTICE; do
+            entry="${package}/${file}"
+            if ! awk -v entry="$entry" '$1 ~ /^-/ && $NF == entry { found = 1 } END { exit !found }' <<<"$listing"; then
+              echo "package archive must contain regular file ${file}" >&2
+              exit 1
+            fi
+          done
