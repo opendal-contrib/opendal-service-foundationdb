@@ -64,9 +64,10 @@ fn build_from_uri() -> Result<Operator> {
 ```
 
 The URI path is the FoundationDB cluster file path, and the `root` query option
-sets the operator root. A host is rejected unless `config_path` is supplied as
-an option. With no `config_path`, the builder uses the client's default cluster
-file.
+sets the operator root. A host other than `localhost` (case-insensitive) is
+rejected unless `config_path` is supplied as an option. `localhost` is accepted
+without `config_path`. Without a `config_path` option or URI path, the builder
+uses the client's default cluster file.
 
 ## Testing
 
