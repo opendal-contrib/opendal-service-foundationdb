@@ -28,6 +28,12 @@ fi
 tmp_dir="$(mktemp -d "${TMPDIR:-/tmp}/opendal-foundationdb-test.XXXXXX")"
 tmp_dir="$(cd "$tmp_dir" && pwd)"
 
+# Bound every fdbcli call and the live test process so a lost cluster cannot
+# hang cleanup. The live test bound includes normal compilation headroom and
+# can be overridden for controlled timeout checks.
+fdbcli_timeout="${OPENDAL_FOUNDATIONDB_FDBCLI_TIMEOUT:-5s}"
+test_timeout="${OPENDAL_FOUNDATIONDB_TEST_TIMEOUT:-900s}"
+
 fdb_version="7.3.69"
 fdb_base_url="https://github.com/apple/foundationdb/releases/download/${fdb_version}"
 libfdb_sha256="7ceb4b1ed4a8646fa57a3d3dbc3f009143424648aa525f24f0498f8650f5e8fc"
@@ -89,6 +95,11 @@ PY
 cluster_id="$(python3 -c 'import secrets; print(secrets.token_hex(4))')"
 printf 'opendal:%s@127.0.0.1:%s\n' "$cluster_id" "$port" >"$tmp_dir/fdb.cluster"
 
+run_fdbcli() {
+  timeout --kill-after=2s "$fdbcli_timeout" \
+    "$tmp_dir/bin/fdbcli" -C "$tmp_dir/fdb.cluster" "$@"
+}
+
 "$tmp_dir/bin/fdbserver" \
   -p "127.0.0.1:${port}" \
   -d "$tmp_dir/data" \
@@ -97,13 +108,16 @@ printf 'opendal:%s@127.0.0.1:%s\n' "$cluster_id" "$port" >"$tmp_dir/fdb.cluster"
 server_pid=$!
 
 configured=0
-for _ in $(seq 1 150); do
+output=""
+status=0
+deadline=$((SECONDS + 30))
+while (( SECONDS < deadline )); do
   if ! kill -0 "$server_pid" 2>/dev/null; then
     echo "FoundationDB server exited before configuration on loopback port ${port}" >&2
     exit 1
   fi
   set +e
-  output="$("$tmp_dir/bin/fdbcli" -C "$tmp_dir/fdb.cluster" --exec "configure new single memory" 2>&1)"
+  output="$(run_fdbcli --exec "configure new single memory" 2>&1)"
   status=$?
   set -e
   if [[ $status -eq 0 && "$output" == *"Database created"* ]]; then
@@ -117,18 +131,19 @@ for _ in $(seq 1 150); do
   sleep 0.2
 done
 if [[ $configured -ne 1 ]]; then
-  echo "FoundationDB did not accept configuration on loopback port ${port}: $output" >&2
+  echo "FoundationDB did not accept configuration on loopback port ${port} (status ${status}): $output" >&2
   exit 1
 fi
 
 available=0
-for _ in $(seq 1 150); do
+deadline=$((SECONDS + 30))
+while (( SECONDS < deadline )); do
   if ! kill -0 "$server_pid" 2>/dev/null; then
     echo "FoundationDB server exited before becoming available" >&2
     exit 1
   fi
   set +e
-  "$tmp_dir/bin/fdbcli" -C "$tmp_dir/fdb.cluster" --exec "status json" >"$tmp_dir/status.json" 2>"$tmp_dir/status.err"
+  run_fdbcli --exec "status json" >"$tmp_dir/status.json" 2>"$tmp_dir/status.err"
   status=$?
   set -e
   if [[ $status -eq 0 ]] && python3 - "$tmp_dir/status.json" <<'PY'
@@ -147,7 +162,7 @@ PY
   sleep 0.2
 done
 if [[ $available -ne 1 ]]; then
-  echo "FoundationDB did not become available on loopback port ${port}" >&2
+  echo "FoundationDB did not become available on loopback port ${port} (status ${status})" >&2
   if [[ -s "$tmp_dir/status.err" ]]; then
     tail -n 50 "$tmp_dir/status.err" >&2
   fi
@@ -157,4 +172,5 @@ fi
 export OPENDAL_FOUNDATIONDB_CONFIG_PATH="$tmp_dir/fdb.cluster"
 export OPENDAL_FOUNDATIONDB_ROOT="opendal-live"
 cd "$repo_root"
-cargo test --test live -- --ignored --nocapture
+timeout --kill-after=10s "$test_timeout" \
+  cargo test --test live -- --ignored --nocapture

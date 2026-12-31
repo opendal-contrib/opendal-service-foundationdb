@@ -62,9 +62,13 @@ and runs the ignored test:
 The script exports `FDB_CLIENT_LIB_PATH`, `LD_LIBRARY_PATH`, and
 `LIBRARY_PATH` for the job-local client library,
 `OPENDAL_FOUNDATIONDB_CONFIG_PATH` for the cluster file, and
-`OPENDAL_FOUNDATIONDB_ROOT=opendal-live`. It stops the server and removes all
-temporary files on exit. It does not use `/etc/foundationdb`, a system
-service, or external credentials.
+`OPENDAL_FOUNDATIONDB_ROOT=opendal-live`. Each `fdbcli` call and the live
+test command (900 seconds by default, including compilation) have finite
+waits so a lost cluster cannot hang cleanup;
+`OPENDAL_FOUNDATIONDB_FDBCLI_TIMEOUT` and `OPENDAL_FOUNDATIONDB_TEST_TIMEOUT`
+override the defaults. The script stops the server and removes all temporary
+files on exit. It does not use `/etc/foundationdb`, a system service, or
+external credentials.
 
 To run the ignored test against another disposable cluster, set
 `OPENDAL_FOUNDATIONDB_CONFIG_PATH` to its cluster file and optionally
