@@ -158,27 +158,48 @@ impl Service for FoundationdbBackend {
             Ok(RpStat::new(MetadataBuilder::dir().build()))
         } else {
             let bs = self.core.get(&p).await?;
-            Ok(RpStat::new(MetadataBuilder::file(bs.len() as u64).build()))
+            match bs {
+                Some(bs) => Ok(RpStat::new({
+                    let metadata = MetadataBuilder::file(bs.len() as u64);
+                    metadata.build()
+                })),
+                None => Err(Error::new(
+                    ErrorKind::NotFound,
+                    "kv not found in foundationdb",
+                )),
+            }
         }
     }
     fn read(&self, _ctx: &OperationContext, path: &str, args: OpRead) -> Result<Self::Reader> {
-        Ok(oio::StreamReader::new(FoundationdbReader::new(
-            self.clone(),
-            path,
-            args,
-        )))
+        let output: oio::StreamReader<FoundationdbReader> = {
+            Ok(oio::StreamReader::new(FoundationdbReader::new(
+                self.clone(),
+                path,
+                args,
+            )))
+        }?;
+
+        Ok(output)
     }
 
     fn write(&self, _ctx: &OperationContext, path: &str, _: OpWrite) -> Result<Self::Writer> {
-        let p = build_absolute_path(&self.root, path);
-        Ok(FoundationdbWriter::new(self.core.clone(), p))
+        let output: FoundationdbWriter = {
+            let p = build_absolute_path(&self.root, path);
+            Ok(FoundationdbWriter::new(self.core.clone(), p))
+        }?;
+
+        Ok(output)
     }
 
     fn delete(&self, _ctx: &OperationContext) -> Result<Self::Deleter> {
-        Ok(oio::OneShotDeleter::new(FoundationdbDeleter::new(
-            self.core.clone(),
-            self.root.clone(),
-        )))
+        let output: oio::OneShotDeleter<FoundationdbDeleter> = {
+            Ok(oio::OneShotDeleter::new(FoundationdbDeleter::new(
+                self.core.clone(),
+                self.root.clone(),
+            )))
+        }?;
+
+        Ok(output)
     }
 
     fn list(&self, _ctx: &OperationContext, _path: &str, _args: OpList) -> Result<Self::Lister> {

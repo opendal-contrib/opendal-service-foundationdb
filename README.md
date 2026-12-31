@@ -1,19 +1,13 @@
 # Apache OpenDAL™ FoundationDB Service
 
+[![CI](https://github.com/opendal-contrib/opendal-service-foundationdb/actions/workflows/ci.yml/badge.svg)](https://github.com/opendal-contrib/opendal-service-foundationdb/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://github.com/opendal-contrib/opendal-service-foundationdb/blob/main/LICENSE)
+
+> **Note:** This project is maintained by the Apache OpenDAL™ PMC as a community-supported out-of-tree component under `opendal-contrib`. It is developed and released independently outside the Apache Software Foundation (ASF) release process. Apache OpenDAL, OpenDAL, and Apache are trademarks of the Apache Software Foundation.
+
 `opendal-service-foundationdb` provides a key-value storage backend backed by
 FoundationDB for applications built with Apache OpenDAL™.
 
-## Use through `opendal`
-
-Applications should normally enable this service through the `opendal` facade with the
-`services-foundationdb` feature:
-
-```shell
-cargo add opendal --features services-foundationdb
-```
-
-The service is available as `opendal::services::Foundationdb`. Configure the
-service builder, then pass it to `opendal::Operator::new`.
 
 ## Use with `opendal-core`
 
@@ -53,4 +47,4 @@ Services that send HTTP requests also require an HTTP transport in
 
 ## License
 
-Licensed under the Apache License, Version 2.0.
+Licensed under the Apache License, Version 2.0. See [LICENSE](https://github.com/opendal-contrib/opendal-service-foundationdb/blob/main/LICENSE) and [NOTICE](https://github.com/opendal-contrib/opendal-service-foundationdb/blob/main/NOTICE).
