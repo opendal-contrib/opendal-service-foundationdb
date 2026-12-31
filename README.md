@@ -1,15 +1,29 @@
-# Apache OpenDAL™ FoundationDB Service
+# opendal-service-foundationdb
 
 [![CI](https://github.com/opendal-contrib/opendal-service-foundationdb/actions/workflows/ci.yml/badge.svg)](https://github.com/opendal-contrib/opendal-service-foundationdb/actions/workflows/ci.yml)
+[![crates.io](https://img.shields.io/crates/v/opendal-service-foundationdb.svg)](https://crates.io/crates/opendal-service-foundationdb)
+[![docs.rs](https://docs.rs/opendal-service-foundationdb/badge.svg)](https://docs.rs/opendal-service-foundationdb)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://github.com/opendal-contrib/opendal-service-foundationdb/blob/main/LICENSE)
-
-> **Note:** This project is maintained by the Apache OpenDAL™ PMC as a community-supported out-of-tree component under `opendal-contrib`. It is developed and released independently outside the Apache Software Foundation (ASF) release process. Apache OpenDAL, OpenDAL, and Apache are trademarks of the Apache Software Foundation.
 
 `opendal-service-foundationdb` provides a key-value storage backend backed by
 FoundationDB for applications built with Apache OpenDAL™.
 
+> **Note:** `opendal-service-foundationdb` is independently developed and released,
+> and is community-maintained by the `opendal-contrib` community outside the
+> Apache Software Foundation (ASF). It is derived from Apache OpenDAL.
+>
+> The Apache OpenDAL PMC does not maintain, audit, endorse, provide user support, or handle security/CVE reports for this project.
+>
+> Apache OpenDAL, OpenDAL, and Apache are trademarks of the Apache Software
+> Foundation.
 
-## Use with `opendal-core`
+## Compatibility
+
+| `opendal-service-foundationdb` | `opendal-core` | Minimum Rust |
+| :--- | :--- | :--- |
+| 0.60.0 | 0.60.0 | 1.95 |
+
+## Installation
 
 Add the split crates directly:
 
@@ -17,27 +31,43 @@ Add the split crates directly:
 cargo add opendal-core opendal-service-foundationdb
 ```
 
-Pass a configured service builder to `Operator::new`:
+## Usage
+
+Pass a configured `Foundationdb` builder to `Operator::new`:
 
 ```rust
-use opendal_core::{Operator, OperatorRegistry, Result};
-use opendal_service_foundationdb::{register_foundationdb_service, Foundationdb};
+use opendal_core::{Operator, Result};
+use opendal_service_foundationdb::Foundationdb;
 
-fn build_operator(builder: Foundationdb) -> Result<Operator> {
+fn build_operator() -> Result<Operator> {
+    let builder = Foundationdb::default()
+        .config_path("/path/to/fdb.cluster")
+        .root("/opendal/");
     Operator::new(builder)
-}
-
-fn register_for_uri() {
-    register_foundationdb_service(OperatorRegistry::get());
 }
 ```
 
-`register_for_uri` is only needed for scheme-driven construction through
-`Operator::from_uri` or `Operator::via_iter`.
+### URI construction
 
-Services that send HTTP requests also require an HTTP transport in
-`OperationContext`. See the
-[`opendal-core` composition example](https://crates.io/crates/opendal-core).
+Call `register_foundationdb_service(OperatorRegistry::get())` to register the
+`foundationdb` scheme before using `Operator::from_uri` or `Operator::via_iter`.
+Direct construction with `Operator::new` does not require registration.
+
+```rust
+use opendal_core::{Operator, OperatorRegistry, Result};
+use opendal_service_foundationdb::register_foundationdb_service;
+
+fn build_from_uri() -> Result<Operator> {
+    register_foundationdb_service(OperatorRegistry::get());
+    Operator::from_uri("foundationdb:///path/to/fdb.cluster?root=opendal")
+}
+```
+
+The URI path is the FoundationDB cluster file path, and the `root` query option
+sets the operator root. A host other than `localhost` (case-insensitive) is
+rejected unless `config_path` is supplied as an option. `localhost` is accepted
+without `config_path`. Without a `config_path` option or URI path, the builder
+uses the client's default cluster file.
 
 ## Testing
 
@@ -78,9 +108,9 @@ system-wide or through `FDB_CLIENT_LIB_PATH` and `LD_LIBRARY_PATH`.
 
 ## Documentation
 
-- [Service configuration and examples](https://opendal.apache.org/services/foundationdb)
+- [opendal-service-foundationdb on crates.io](https://crates.io/crates/opendal-service-foundationdb)
 - [Rust API documentation](https://docs.rs/opendal-service-foundationdb)
-- [Apache OpenDAL documentation](https://opendal.apache.org/docs/)
+- [`opendal-core` 0.60 API documentation](https://docs.rs/opendal-core/0.60.0/opendal_core/)
 
 ## License
 
